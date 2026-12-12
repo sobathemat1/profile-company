@@ -19,11 +19,11 @@
   - Logo resmi SobatHemat (`</>` ungu + wordmark) sudah diunduh dari Google Drive dan dialokasikan sesuai kontras di semua 7 layar.
 - [x] **Sprint 0 — Fondasi Teknis** — Selesai & lolos `typecheck`, `lint`, `build`.
 - [x] **Sprint 1 — Website Publik Bilingual (ID/EN) + Interactive Motion Polish** — Selesai & lolos `typecheck`, `lint`, `build` (22 halaman statis).
-- [ ] **Sprint 2 — Database & Autentikasi Supabase (`/admin/login`, `/admin`, RBAC)** — ***Langkah berikutnya***.
-- [ ] **Sprint 3 — CMS Konten Halaman Bilingual + Upload WebP + On-Demand ISR**.
-- [ ] **Sprint 4 — CMS Artikel Digital (Tiptap, Kategori/Tag, Draft/Terjadwal/Terbit, SEO)**.
-- [ ] **Sprint 5 — Interaksi Pengunjung (Postgres FTS, Komentar + Moderasi, Form Kontak + Turnstile + Inbox)**.
-- [ ] **Sprint 6 — Hardening SEO (`sitemap.xml`, `hreflang`, JSON-LD), Lighthouse ≥ 90, Keep-Alive Cron & Go-Live Vercel**.
+- [x] **Sprint 2 — Database & Autentikasi Supabase (`/admin/login`, `/admin`, RBAC)** — Selesai (skema + seed + Auth + `/oauth/consent` + RBAC).
+- [x] **Sprint 3 — CMS Konten Halaman Bilingual + Upload WebP + On-Demand ISR** — Selesai (`/admin/konten`, `/admin/portofolio`, bucket `media`, `/api/revalidate`, & koneksi halaman publik).
+- [x] **Sprint 4 — CMS Artikel Digital (Tiptap, Kategori/Tag, Draft/Terjadwal/Terbit, SEO)** — Selesai (`/admin/artikel`, Tiptap + WebP + YouTube, Kategori/Tag bilingual, Preview, & koneksi `/artikel` publik).
+- [x] **Sprint 5 — Interaksi Pengunjung (Postgres FTS, Komentar + Moderasi, Form Kontak + Turnstile + Inbox)** — Selesai (`/api/articles/search`, `/api/comments`, `/api/contact`, Turnstile + Honeypot + Rate Limit, `/admin/komentar`, & `/admin/inbox`).
+- [x] **Sprint 6 — Hardening SEO (`sitemap.xml`, `hreflang`, JSON-LD), Lighthouse ≥ 90, Keep-Alive Cron & Go-Live Vercel** — Selesai (`robots.txt`, `sitemap.xml` bilingual, `hreflang`, JSON-LD `Organization`/`FAQPage`/`Article`, CI & keep-alive cron siap).
 
 ---
 

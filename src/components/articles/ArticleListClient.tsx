@@ -1,32 +1,66 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
-import { ARTICLES, type ArticleItem } from "@/data/site-data";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import type { PublicArticle } from "@/lib/public-data";
 
-type CatFilter = "all" | ArticleItem["category"];
-
-const CATEGORIES: { value: CatFilter; label: { id: string; en: string } }[] = [
-  { value: "all", label: { id: "Semua", en: "All" } },
-  { value: "web-dev", label: { id: "Web Dev", en: "Web Dev" } },
-  { value: "cloud-infra", label: { id: "Cloud & Infra", en: "Cloud & Infra" } },
-  { value: "social-media", label: { id: "Sosial Media", en: "Social Media" } },
-];
-
-export function ArticleListClient({ locale }: { locale: Locale }) {
+export function ArticleListClient({
+  locale,
+  articles,
+  categories,
+  tags,
+}: {
+  locale: Locale;
+  articles: PublicArticle[];
+  categories: { slug: string; label: string }[];
+  tags: { slug: string; label: string }[];
+}) {
   const [query, setQuery] = useState("");
-  const [cat, setCat] = useState<CatFilter>("all");
+  const [cat, setCat] = useState<string>("all");
+  const [activeTag, setActiveTag] = useState<string>("all");
+  const [ftsIds, setFtsIds] = useState<string[] | null>(null);
 
-  const filtered = ARTICLES.filter((art) => {
-    const matchCat = cat === "all" || art.category === cat;
+  useEffect(() => {
+    const q = query.trim();
+    if (!q) return;
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/articles/search?q=${encodeURIComponent(q)}&locale=${locale}`,
+          { signal: controller.signal }
+        );
+        if (res.ok) {
+          const json = (await res.json()) as { articleIds: string[] | null };
+          setFtsIds(json.articleIds);
+        }
+      } catch {
+        // Fallback to client substring matching
+      }
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [query, locale]);
+
+  const filtered = articles.filter((art) => {
+    const matchCat = cat === "all" || art.categorySlug === cat;
+    const matchTag =
+      activeTag === "all" || art.tags.some((t) => t.slug === activeTag);
     const q = query.trim().toLowerCase();
+    const matchSubstring =
+      !q ||
+      art.title.toLowerCase().includes(q) ||
+      art.excerpt.toLowerCase().includes(q);
     const matchQuery =
       !q ||
-      art.title[locale].toLowerCase().includes(q) ||
-      art.excerpt[locale].toLowerCase().includes(q);
-    return matchCat && matchQuery;
+      (ftsIds !== null ? ftsIds.includes(art.id) || matchSubstring : matchSubstring);
+    return matchCat && matchTag && matchQuery;
   });
 
   return (
@@ -50,7 +84,11 @@ export function ArticleListClient({ locale }: { locale: Locale }) {
               <input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setQuery(val);
+                  if (!val.trim()) setFtsIds(null);
+                }}
                 placeholder={
                   locale === "id" ? "Cari artikel..." : "Search articles..."
                 }
@@ -62,25 +100,69 @@ export function ArticleListClient({ locale }: { locale: Locale }) {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              {CATEGORIES.map((c) => {
-                const active = cat === c.value;
+              <button
+                type="button"
+                onClick={() => setCat("all")}
+                className={`h-11 rounded px-4 text-sm font-semibold transition-colors ${
+                  cat === "all"
+                    ? "bg-sh-white text-sh-ink"
+                    : "border border-sh-dark-border bg-sh-dark-elevated text-sh-light-muted hover:text-sh-white"
+                }`}
+              >
+                {locale === "id" ? "Semua" : "All"}
+              </button>
+              {categories.map((c) => {
+                const active = cat === c.slug;
                 return (
                   <button
-                    key={c.value}
+                    key={c.slug}
                     type="button"
-                    onClick={() => setCat(c.value)}
+                    onClick={() => setCat(c.slug)}
                     className={`h-11 rounded px-4 text-sm font-semibold transition-colors ${
                       active
                         ? "bg-sh-white text-sh-ink"
                         : "border border-sh-dark-border bg-sh-dark-elevated text-sh-light-muted hover:text-sh-white"
                     }`}
                   >
-                    {c.label[locale]}
+                    {c.label}
                   </button>
                 );
               })}
             </div>
           </div>
+
+          {tags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-sh-light-muted">
+                Tag:
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveTag("all")}
+                className={`rounded px-2.5 py-1 font-mono text-xs transition-colors ${
+                  activeTag === "all"
+                    ? "bg-sh-purple text-sh-white"
+                    : "bg-sh-dark-elevated text-sh-light-muted hover:text-sh-white"
+                }`}
+              >
+                {locale === "id" ? "Semua" : "All"}
+              </button>
+              {tags.map((t) => (
+                <button
+                  key={t.slug}
+                  type="button"
+                  onClick={() => setActiveTag(t.slug)}
+                  className={`rounded px-2.5 py-1 font-mono text-xs transition-colors ${
+                    activeTag === t.slug
+                      ? "bg-sh-purple text-sh-white"
+                      : "bg-sh-dark-elevated text-sh-light-muted hover:text-sh-white"
+                  }`}
+                >
+                  #{t.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -95,32 +177,42 @@ export function ArticleListClient({ locale }: { locale: Locale }) {
           ) : (
             filtered.map((art) => (
               <article
-                key={art.slug.id}
+                key={art.id}
                 className="flex flex-col justify-between gap-4 rounded-lg border border-sh-border bg-sh-pajamas p-6 transition-colors hover:border-sh-purple md:flex-row md:items-center"
               >
-                <div className="max-w-3xl space-y-2">
-                  <div className="font-mono text-xs font-bold text-sh-purple">
-                    {art.categoryLabel[locale]} · {art.date[locale]} ·{" "}
-                    {art.readTime[locale]}
+                <div className="flex flex-col sm:flex-row gap-4 max-w-3xl">
+                  {art.thumbnailUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={art.thumbnailUrl}
+                      alt={art.title}
+                      className="h-24 w-36 rounded object-cover border border-sh-border shrink-0"
+                    />
+                  )}
+                  <div className="space-y-2">
+                    <div className="font-mono text-xs font-bold text-sh-purple">
+                      {art.categoryLabel.toUpperCase()} · {art.dateLabel} ·{" "}
+                      {art.readTimeLabel}
+                    </div>
+                    <h2 className="text-xl font-bold tracking-tight text-sh-ink">
+                      <Link
+                        href={`/artikel/${art.slug}`}
+                        className="hover:text-sh-purple"
+                      >
+                        {art.title}
+                      </Link>
+                    </h2>
+                    <p className="text-sm leading-relaxed text-sh-muted">
+                      {art.excerpt}
+                    </p>
                   </div>
-                  <h2 className="text-xl font-bold tracking-tight text-sh-ink">
-                    <Link
-                      href={`/artikel/${art.slug[locale]}`}
-                      className="hover:text-sh-purple"
-                    >
-                      {art.title[locale]}
-                    </Link>
-                  </h2>
-                  <p className="text-sm leading-relaxed text-sh-muted">
-                    {art.excerpt[locale]}
-                  </p>
                 </div>
 
                 <Link
-                  href={`/artikel/${art.slug[locale]}`}
+                  href={`/artikel/${art.slug}`}
                   className="shrink-0 text-sm font-semibold text-sh-orange hover:underline"
                 >
-                  {locale === "id" ? "Baca →" : "Read →"}
+                  {locale === "id" ? "Baca Artikel →" : "Read Article →"}
                 </Link>
               </article>
             ))

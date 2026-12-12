@@ -1,9 +1,31 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
 import { Check, ExternalLink } from "lucide-react";
 import { PORTFOLIOS } from "@/data/site-data";
+import { getPublicPortfolioBySlug } from "@/lib/public-data";
+import { buildAlternates } from "@/lib/seo";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+
+export const revalidate = 3600;
+export const dynamicParams = true;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const lang = locale as Locale;
+  const item = await getPublicPortfolioBySlug(slug);
+  if (!item) return {};
+  return {
+    title: item.title[lang],
+    description: item.summary[lang],
+    alternates: buildAlternates(lang, `/portofolio/${slug}`),
+  };
+}
 
 export function generateStaticParams() {
   return PORTFOLIOS.map((p) => ({ slug: p.slug }));
@@ -18,7 +40,7 @@ export default async function PortfolioDetailPage({
   setRequestLocale(locale);
   const lang = locale as Locale;
 
-  const item = PORTFOLIOS.find((p) => p.slug === slug);
+  const item = await getPublicPortfolioBySlug(slug);
   if (!item) notFound();
 
   return (

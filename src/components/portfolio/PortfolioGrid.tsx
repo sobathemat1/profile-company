@@ -14,13 +14,19 @@ const FILTERS: { value: FilterValue; label: { id: string; en: string } }[] = [
   { value: "social_media", label: { id: "Manajemen Sosmed", en: "Social Media" } },
 ];
 
-export function PortfolioGrid({ locale }: { locale: Locale }) {
+export function PortfolioGrid({
+  locale,
+  portfolios = PORTFOLIOS,
+}: {
+  locale: Locale;
+  portfolios?: PortfolioItem[];
+}) {
   const [filter, setFilter] = useState<FilterValue>("all");
 
   const visible =
     filter === "all"
-      ? PORTFOLIOS
-      : PORTFOLIOS.filter((p) => p.category === filter);
+      ? portfolios
+      : portfolios.filter((p) => p.category === filter);
 
   return (
     <>

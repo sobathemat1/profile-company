@@ -2,13 +2,19 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { SERVICES } from "@/data/site-data";
+import { SERVICES, type ServiceItem } from "@/data/site-data";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 
-export function ServicesShowcase({ locale }: { locale: Locale }) {
-  const [activeId, setActiveId] = useState(SERVICES[0].id);
-  const active = SERVICES.find((s) => s.id === activeId) ?? SERVICES[0];
+export function ServicesShowcase({
+  locale,
+  services = SERVICES,
+}: {
+  locale: Locale;
+  services?: ServiceItem[];
+}) {
+  const [activeId, setActiveId] = useState(services[0]?.id ?? SERVICES[0].id);
+  const active = services.find((s) => s.id === activeId) ?? services[0] ?? SERVICES[0];
 
   return (
     <section id="layanan" className="bg-sh-white py-24">
@@ -24,7 +30,7 @@ export function ServicesShowcase({ locale }: { locale: Locale }) {
         <div className="mt-12 grid gap-8 lg:grid-cols-12">
           {/* Left selector tabs */}
           <div className="flex flex-col gap-3 lg:col-span-5" role="tablist">
-            {SERVICES.map((svc) => {
+            {services.map((svc) => {
               const isSelected = svc.id === active.id;
               return (
                 <button

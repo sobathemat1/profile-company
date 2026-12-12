@@ -1,11 +1,28 @@
+import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { ARTICLES, PORTFOLIOS, STATS } from "@/data/site-data";
+import { getPublicArticles, getPublicHomeData } from "@/lib/public-data";
+import { buildAlternates } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { ServicesShowcase } from "@/components/home/ServicesShowcase";
 import { FaqContactSection } from "@/components/home/FaqContactSection";
 import { HeroPipeline } from "@/components/home/HeroPipeline";
 import { Reveal } from "@/components/ui/Reveal";
+
+export const revalidate = 3600;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const lang = locale as Locale;
+  return {
+    alternates: buildAlternates(lang, "/"),
+  };
+}
 
 export default async function HomePage({
   params,
@@ -16,13 +33,44 @@ export default async function HomePage({
   setRequestLocale(locale);
   const lang = locale as Locale;
 
-  const leadCase = PORTFOLIOS[0];
-  const secondaryCases = PORTFOLIOS.slice(1, 3);
-  const leadArticle = ARTICLES[0];
-  const compactArticles = ARTICLES.slice(1, 3);
+  const [
+    {
+      hero,
+      whatsapp,
+      services,
+      stats,
+      portfolios,
+      testimonial,
+      faqs,
+      clientLogos,
+    },
+    { articles },
+  ] = await Promise.all([getPublicHomeData(), getPublicArticles(lang)]);
+
+  const featuredPortfolios = portfolios.filter((p) => p.featured);
+  const displayPortfolios =
+    featuredPortfolios.length > 0 ? featuredPortfolios : portfolios;
+  const leadCase = displayPortfolios[0];
+  const secondaryCases = displayPortfolios.slice(1, 3);
+  const leadArticle = articles[0];
+  const compactArticles = articles.slice(1, 3);
+
+  const faqJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqs.map((f) => ({
+      "@type": "Question",
+      name: f.question[lang],
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: f.answer[lang],
+      },
+    })),
+  };
 
   return (
     <main>
+      <JsonLd data={faqJsonLd} />
       {/* Announcement Strip */}
       <div className="border-b border-sh-dark-border bg-sh-dark-elevated px-6 py-2.5 text-center text-xs text-sh-white sm:text-sm">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-2.5">
@@ -54,29 +102,23 @@ export default async function HomePage({
         <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 lg:grid-cols-12">
           <div className="space-y-6 lg:col-span-7">
             <h1 className="text-4xl font-bold leading-[1.12] tracking-tight sm:text-5xl">
-              {lang === "id"
-                ? "Bangun Web & Konten Digital Lebih Cepat, Biaya Tetap Terkendali."
-                : "Build Faster Websites & Digital Content Without Bloated Costs."}
+              {hero.headline[lang]}
             </h1>
             <p className="max-w-xl text-base leading-relaxed text-sh-light-muted sm:text-lg">
-              {lang === "id"
-                ? "Kami membantu UMKM dan startup membangun website berkecepatan tinggi, arsitektur cloud hemat biaya, serta mesin konten media sosial yang terukur."
-                : "We help SMBs and startups ship high-speed websites, lean cloud architectures, and measurable social media content engines."}
+              {hero.subheadline[lang]}
             </p>
             <div className="flex flex-wrap gap-3.5 pt-1">
               <Link
-                href="/#kontak"
+                href={hero.cta_primary_url}
                 className="inline-flex h-12 items-center justify-center rounded bg-sh-white px-6 text-sm font-semibold text-sh-ink transition-colors hover:bg-sh-lavender"
               >
-                {lang === "id"
-                  ? "Mulai Konsultasi Gratis →"
-                  : "Start Free Consultation →"}
+                {hero.cta_primary[lang]}
               </Link>
               <Link
-                href="/portofolio"
+                href={hero.cta_secondary_url}
                 className="inline-flex h-12 items-center justify-center rounded border border-sh-dark-border bg-sh-dark-elevated px-6 text-sm font-semibold text-sh-white transition-colors hover:border-sh-purple"
               >
-                {lang === "id" ? "Lihat Studi Kasus" : "View Case Studies"}
+                {hero.cta_secondary[lang]}
               </Link>
             </div>
             <div className="flex flex-wrap gap-x-6 gap-y-2 pt-2 text-xs font-medium text-sh-light-muted sm:text-sm">
@@ -93,9 +135,23 @@ export default async function HomePage({
         </div>
       </section>
 
+      {/* Client Logos Strip (when populated in CMS) */}
+      {clientLogos.length > 0 && (
+        <section className="border-b border-sh-border bg-sh-white py-8">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-8 px-6">
+            {clientLogos.map((logo) => (
+              <div key={logo.id} className="h-8 opacity-75 grayscale hover:opacity-100 hover:grayscale-0 transition">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={logo.logo_url} alt={logo.name} className="h-full w-auto object-contain" />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* Section 2: Interactive Tabbed Services Showcase */}
       <Reveal>
-        <ServicesShowcase locale={lang} />
+        <ServicesShowcase locale={lang} services={services} />
       </Reveal>
 
       {/* Section 3: Hairline Stats Strip */}
@@ -115,7 +171,7 @@ export default async function HomePage({
           </div>
 
           <div className="mt-10 grid divide-y divide-sh-dark-border overflow-hidden rounded-lg border border-sh-dark-border bg-sh-dark-elevated sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
-            {STATS.map((s) => (
+            {stats.map((s) => (
               <div key={s.metric} className="space-y-2 p-7">
                 <div className="font-mono text-4xl font-bold tracking-tight text-sh-purple-light">
                   {s.metric}
@@ -260,12 +316,16 @@ export default async function HomePage({
           </h2>
           <blockquote className="rounded-lg border border-sh-dark-border bg-sh-dark-elevated p-8 sm:p-10">
             <p className="text-lg font-medium leading-relaxed text-sh-white sm:text-2xl">
-              {lang === "id"
-                ? "“SobatHemat tidak cuma bikin website kami jauh lebih cepat, tapi juga mengajari tim kami mengelola konten & artikel sendiri lewat CMS. Biaya server turun drastis, dan inquiry klien B2B naik hampir 2x lipat.”"
-                : "“SobatHemat didn't just make our website dramatically faster—they enabled our team to manage pages and articles ourselves in the CMS. Server bills dropped sharply, and B2B inquiries nearly doubled.”"}
+              {testimonial
+                ? `“${testimonial.quote[lang]}”`
+                : lang === "id"
+                  ? "“SobatHemat tidak cuma bikin website kami jauh lebih cepat, tapi juga mengajari tim kami mengelola konten & artikel sendiri lewat CMS. Biaya server turun drastis, dan inquiry klien B2B naik hampir 2x lipat.”"
+                  : "“SobatHemat didn't just make our website dramatically faster—they enabled our team to manage pages and articles ourselves in the CMS. Server bills dropped sharply, and B2B inquiries nearly doubled.”"}
             </p>
             <footer className="mt-5 text-sm font-semibold text-sh-purple-light">
-              Rivan Saputra — Founder & CEO, Kopinusa Roastery
+              {testimonial
+                ? `${testimonial.name} — ${testimonial.position}`
+                : "Rivan Saputra — Founder & CEO, Kopinusa Roastery"}
             </footer>
           </blockquote>
         </div>
@@ -289,44 +349,46 @@ export default async function HomePage({
           </div>
 
           <Reveal className="mt-10 grid gap-6 lg:grid-cols-12">
-            <article className="flex flex-col justify-between gap-4 rounded-lg border border-sh-border bg-sh-lavender p-7 transition-all duration-200 hover:-translate-y-0.5 hover:border-sh-purple/60 lg:col-span-6">
-              <div className="space-y-3">
-                <div className="font-mono text-xs font-bold text-sh-purple">
-                  {leadArticle.categoryLabel[lang].toUpperCase()} ·{" "}
-                  {leadArticle.date[lang]} · {leadArticle.readTime[lang]}
+            {leadArticle && (
+              <article className="flex flex-col justify-between gap-4 rounded-lg border border-sh-border bg-sh-lavender p-7 transition-all duration-200 hover:-translate-y-0.5 hover:border-sh-purple/60 lg:col-span-6">
+                <div className="space-y-3">
+                  <div className="font-mono text-xs font-bold text-sh-purple">
+                    {leadArticle.categoryLabel.toUpperCase()} ·{" "}
+                    {leadArticle.dateLabel} · {leadArticle.readTimeLabel}
+                  </div>
+                  <h3 className="text-2xl font-bold leading-snug tracking-tight text-sh-ink">
+                    {leadArticle.title}
+                  </h3>
+                  <p className="text-sm leading-relaxed text-sh-muted sm:text-base">
+                    {leadArticle.excerpt}
+                  </p>
                 </div>
-                <h3 className="text-2xl font-bold leading-snug tracking-tight text-sh-ink">
-                  {leadArticle.title[lang]}
-                </h3>
-                <p className="text-sm leading-relaxed text-sh-muted sm:text-base">
-                  {leadArticle.excerpt[lang]}
-                </p>
-              </div>
-              <Link
-                href={`/artikel/${leadArticle.slug[lang]}`}
-                className="text-sm font-semibold text-sh-orange hover:underline"
-              >
-                {lang === "id" ? "Baca Artikel →" : "Read Article →"}
-              </Link>
-            </article>
+                <Link
+                  href={`/artikel/${leadArticle.slug}`}
+                  className="text-sm font-semibold text-sh-orange hover:underline"
+                >
+                  {lang === "id" ? "Baca Artikel →" : "Read Article →"}
+                </Link>
+              </article>
+            )}
 
             <div className="flex flex-col gap-4 lg:col-span-6">
               {compactArticles.map((art) => (
                 <article
-                  key={art.slug.id}
+                  key={art.id}
                   className="flex flex-1 flex-col justify-between gap-3 rounded-lg border border-sh-border bg-sh-white p-6 transition-all duration-200 hover:-translate-y-0.5 hover:border-sh-purple/60"
                 >
                   <div className="space-y-2">
                     <div className="font-mono text-xs font-bold text-sh-purple">
-                      {art.categoryLabel[lang].toUpperCase()} · {art.date[lang]}{" "}
-                      · {art.readTime[lang]}
+                      {art.categoryLabel.toUpperCase()} · {art.dateLabel}{" "}
+                      · {art.readTimeLabel}
                     </div>
                     <h3 className="text-lg font-bold leading-snug text-sh-ink">
-                      {art.title[lang]}
+                      {art.title}
                     </h3>
                   </div>
                   <Link
-                    href={`/artikel/${art.slug[lang]}`}
+                    href={`/artikel/${art.slug}`}
                     className="text-sm font-semibold text-sh-orange hover:underline"
                   >
                     {lang === "id" ? "Baca Selengkapnya →" : "Read More →"}
@@ -339,7 +401,7 @@ export default async function HomePage({
       </section>
 
       {/* Section 7: FAQ Accordion + Contact Form */}
-      <FaqContactSection locale={lang} />
+      <FaqContactSection locale={lang} faqs={faqs} whatsappNumber={whatsapp} />
 
       {/* Section 8: Pre-Footer CTA */}
       <section className="border-t border-sh-purple/50 bg-sh-dark-elevated py-20 text-center text-sh-white">

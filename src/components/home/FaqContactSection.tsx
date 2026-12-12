@@ -2,21 +2,78 @@
 
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { FAQS, getWhatsAppUrl } from "@/data/site-data";
+import { FAQS, getWhatsAppUrl, type LocalizedText } from "@/data/site-data";
 import type { Locale } from "@/i18n/routing";
+import { TurnstileWidget } from "@/components/ui/TurnstileWidget";
 
-export function FaqContactSection({ locale }: { locale: Locale }) {
+export function FaqContactSection({
+  locale,
+  faqs = FAQS,
+  whatsappNumber,
+}: {
+  locale: Locale;
+  faqs?: { question: LocalizedText; answer: LocalizedText }[];
+  whatsappNumber?: string;
+}) {
   const [openIndex, setOpenIndex] = useState<number>(0);
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState("");
 
   const waMessage =
     locale === "id"
       ? "Halo SobatHemat.id, saya ingin konsultasi proyek digital."
       : "Hi SobatHemat.id, I would like to request a project quote.";
+  const waHref = whatsappNumber
+    ? `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(waMessage)}`
+    : getWhatsAppUrl(waMessage);
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSubmitted(true);
+    setSubmitting(true);
+    setErrorMsg(null);
+
+    const form = e.currentTarget;
+    const formData = new FormData(form);
+
+    try {
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: formData.get("name"),
+          email: formData.get("email"),
+          phone: formData.get("phone"),
+          service: formData.get("service"),
+          message: formData.get("message"),
+          website: formData.get("website"),
+          turnstileToken,
+        }),
+      });
+      const json = await res.json();
+
+      if (!res.ok) {
+        setErrorMsg(
+          json.error ??
+            (locale === "id"
+              ? "Gagal mengirim pesan."
+              : "Failed to send message.")
+        );
+        return;
+      }
+
+      form.reset();
+      setSubmitted(true);
+    } catch {
+      setErrorMsg(
+        locale === "id"
+          ? "Terjadi kesalahan jaringan."
+          : "Network error occurred."
+      );
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -31,7 +88,7 @@ export function FaqContactSection({ locale }: { locale: Locale }) {
           </h2>
 
           <div className="space-y-3">
-            {FAQS.map((faq, idx) => {
+            {faqs.map((faq, idx) => {
               const isOpen = openIndex === idx;
               return (
                 <div
@@ -91,24 +148,37 @@ export function FaqContactSection({ locale }: { locale: Locale }) {
             <div className="mt-6 rounded-md border border-sh-emerald/40 bg-emerald-50 p-5 text-sm text-sh-ink">
               <p className="font-semibold text-sh-emerald">
                 {locale === "id"
-                  ? "Pesan berhasil diterima (mode preview Sprint 1)."
-                  : "Message received (Sprint 1 preview mode)."}
+                  ? "Pesan Anda berhasil terkirim!"
+                  : "Your message has been sent!"}
               </p>
               <p className="mt-1 text-sh-muted">
                 {locale === "id"
-                  ? "Integrasi penyimpanan ke Supabase & Cloudflare Turnstile akan diaktifkan pada Sprint 2–5."
-                  : "Supabase persistence and Cloudflare Turnstile verification will be wired in Sprints 2–5."}
+                  ? "Tim SobatHemat telah menerima pesan Anda dan akan menghubungi kembali dalam 1×24 jam kerja."
+                  : "The SobatHemat team has received your inquiry and will reply within 1 business day."}
               </p>
               <button
                 type="button"
                 onClick={() => setSubmitted(false)}
-                className="mt-3 text-xs font-semibold text-sh-purple underline"
+                className="mt-3 text-xs font-semibold text-sh-purple underline cursor-pointer"
               >
                 {locale === "id" ? "Kirim pesan lain" : "Send another message"}
               </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+              {errorMsg && (
+                <div className="rounded border border-[#fca5a5] bg-[#fef2f2] px-3.5 py-2.5 text-xs text-[#991b1b]">
+                  {errorMsg}
+                </div>
+              )}
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                className="hidden"
+                aria-hidden="true"
+              />
               <div>
                 <label
                   htmlFor="contact-name"
@@ -208,15 +278,24 @@ export function FaqContactSection({ locale }: { locale: Locale }) {
                 />
               </div>
 
+              <TurnstileWidget onToken={setTurnstileToken} />
+
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <button
                   type="submit"
-                  className="inline-flex h-11 items-center justify-center rounded bg-sh-dark px-5 text-sm font-semibold text-sh-white transition-colors hover:bg-sh-purple"
+                  disabled={submitting}
+                  className="inline-flex h-11 items-center justify-center rounded bg-sh-dark px-5 text-sm font-semibold text-sh-white transition-colors hover:bg-sh-purple disabled:opacity-50 cursor-pointer"
                 >
-                  {locale === "id" ? "Kirim Pesan" : "Send Message"}
+                  {submitting
+                    ? locale === "id"
+                      ? "Mengirim..."
+                      : "Sending..."
+                    : locale === "id"
+                      ? "Kirim Pesan"
+                      : "Send Message"}
                 </button>
                 <a
-                  href={getWhatsAppUrl(waMessage)}
+                  href={waHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex h-11 items-center justify-center rounded border-[1.5px] border-sh-emerald bg-sh-white px-5 text-sm font-semibold text-sh-emerald transition-colors hover:bg-sh-emerald hover:text-sh-white"

@@ -1,6 +1,23 @@
+import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import type { Locale } from "@/i18n/routing";
-import { TEAM_MEMBERS } from "@/data/site-data";
+import { getPublicAboutData } from "@/lib/public-data";
+import { buildAlternates } from "@/lib/seo";
+
+export const revalidate = 3600;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const lang = locale as Locale;
+  return {
+    title: lang === "id" ? "Tentang Kami" : "About Us",
+    alternates: buildAlternates(lang, "/about"),
+  };
+}
 
 const VALUES = [
   {
@@ -45,6 +62,7 @@ export default async function AboutPage({
   const { locale } = await params;
   setRequestLocale(locale);
   const lang = locale as Locale;
+  const { about, team } = await getPublicAboutData();
 
   return (
     <main>
@@ -74,9 +92,7 @@ export default async function AboutPage({
                 : "Our Story & Approach"}
             </h2>
             <p className="text-base leading-relaxed text-sh-muted">
-              {lang === "id"
-                ? "Sejak 2023, kami menggabungkan arsitektur web modern (Next.js + Supabase) dengan workflow konten media sosial yang terstruktur. Hasilnya: klien mendapatkan sistem yang cepat, aman, mudah dikelola lewat CMS sendiri, tanpa biaya infrastruktur berlebih."
-                : "Since 2023, we have paired modern web architecture (Next.js + Supabase) with structured social media workflows so clients get fast, secure, self-managed systems without unnecessary cloud overhead."}
+              {about.story[lang]}
             </p>
           </div>
 
@@ -86,9 +102,7 @@ export default async function AboutPage({
                 {lang === "id" ? "Visi" : "Vision"}
               </h3>
               <p className="mt-1.5 text-sm leading-relaxed text-sh-ink">
-                {lang === "id"
-                  ? "Menjadi mitra digital paling efisien bagi bisnis bertumbuh di Indonesia."
-                  : "To be the most cost-efficient digital engineering partner for growing businesses."}
+                {about.vision[lang]}
               </p>
             </div>
             <div className="border-t border-sh-border pt-4">
@@ -96,9 +110,7 @@ export default async function AboutPage({
                 {lang === "id" ? "Misi" : "Mission"}
               </h3>
               <p className="mt-1.5 text-sm leading-relaxed text-sh-ink">
-                {lang === "id"
-                  ? "Membangun fondasi web & konten yang mandiri dikelola pemilik bisnis dalam hitungan menit."
-                  : "To ship web and content foundations that business owners can manage independently in minutes."}
+                {about.mission[lang]}
               </p>
             </div>
           </div>
@@ -143,14 +155,23 @@ export default async function AboutPage({
               : "The Team Behind SobatHemat.id"}
           </h2>
           <div className="mt-8 grid gap-6 md:grid-cols-3">
-            {TEAM_MEMBERS.map((member) => (
+            {team.map((member) => (
               <div
                 key={member.name}
                 className="space-y-3 rounded-lg border border-sh-border bg-sh-pajamas p-6"
               >
-                <div className="flex h-12 w-12 items-center justify-center rounded-full bg-sh-dark font-mono text-sm font-bold text-sh-white">
-                  {member.initials}
-                </div>
+                {member.photoUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={member.photoUrl}
+                    alt={member.name}
+                    className="h-12 w-12 rounded-full object-cover border border-sh-border"
+                  />
+                ) : (
+                  <div className="flex h-12 w-12 items-center justify-center rounded-full bg-sh-dark font-mono text-sm font-bold text-sh-white">
+                    {member.initials}
+                  </div>
+                )}
                 <div>
                   <h3 className="text-lg font-bold text-sh-ink">
                     {member.name}
