@@ -1,0 +1,20 @@
+{
+  "nav": {
+    "services": "Layanan",
+    "portfolio": "Portofolio",
+    "about": "Tentang Kami",
+    "articles": "Artikel",
+    "contact": "Kontak",
+    "cta": "Konsultasi Gratis"
+  },
+  "hero": {
+    "headline": "Bangun Web & Konten Digital Lebih Cepat, Biaya Tetap Terkendali.",
+    "subheadline": "Kami membantu UMKM dan startup membangun website berkecepatan tinggi, arsitektur cloud hemat biaya, serta mesin konten media sosial yang terukur.",
+    "primaryCta": "Mulai Konsultasi Gratis",
+    "secondaryCta": "Lihat Studi Kasus"
+  },
+  "footer": {
+    "tagline": "Agency IT & manajemen konten digital untuk UMKM dan startup Indonesia.",
+    "copyright": "© 2026 SobatHemat.id"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "nav": {
+    "services": "Services",
+    "portfolio": "Portfolio",
+    "about": "About Us",
+    "articles": "Articles",
+    "contact": "Contact",
+    "cta": "Free Consultation"
+  },
+  "hero": {
+    "headline": "Build Faster Websites & Digital Content Without Bloated Costs.",
+    "subheadline": "We help SMBs and startups ship high-speed websites, lean cloud architectures, and measurable social media content engines.",
+    "primaryCta": "Start Free Consultation",
+    "secondaryCta": "View Case Studies"
+  },
+  "footer": {
+    "tagline": "IT agency & digital content management for growing SMBs and startups.",
+    "copyright": "© 2026 SobatHemat.id"
+  }
+}
